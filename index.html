@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高频英语词汇 · 学习</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <h1>📚 高频英语词汇</h1>
+    <div class="stats" id="stats"></div>
+    <button class="btn ghost" id="btn-reset" title="清空全部学习进度">重置进度</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-view="browse">🔍 浏览</button>
+  <button class="tab" data-view="flash">🃏 闪卡</button>
+  <button class="tab" data-view="spell">✍️ 听写</button>
+  <button class="tab" data-view="review">📌 复习</button>
+</nav>
+
+<main>
+
+  <!-- ============ 浏览 ============ -->
+  <section id="view-browse" class="view active">
+    <div class="toolbar">
+      <input id="browse-search" type="search" placeholder="搜索单词，如 water…" autocomplete="off">
+      <span id="browse-count" class="muted"></span>
+    </div>
+    <div id="browse-bands" class="chips"></div>
+    <div id="browse-grid" class="word-grid"></div>
+    <div class="center"><button id="browse-more" class="btn" hidden>显示更多</button></div>
+    <p class="hint">词频段按 Google 万亿词库排序；点击单词查看详情、发音与释义。✅ = 已掌握，📌 = 待复习。</p>
+  </section>
+
+  <!-- ============ 闪卡 ============ -->
+  <section id="view-flash" class="view">
+    <div class="toolbar">
+      <select id="flash-scope">
+        <option value="all">全部 10000 词（顺序）</option>
+        <option value="random">随机 50 词</option>
+        <option value="review">复习队列</option>
+        <optgroup label="按词频段">
+          <option value="1">1 – 1000</option>
+          <option value="2">1001 – 2000</option>
+          <option value="3">2001 – 3000</option>
+          <option value="4">3001 – 4000</option>
+          <option value="5">4001 – 5000</option>
+          <option value="6">5001 – 6000</option>
+          <option value="7">6001 – 7000</option>
+          <option value="8">7001 – 8000</option>
+          <option value="9">8001 – 9000</option>
+          <option value="10">9001 – 10000</option>
+        </optgroup>
+      </select>
+      <button class="btn" id="flash-start">开始</button>
+    </div>
+    <div id="flash-card" class="card" hidden>
+      <div id="flash-word" class="big-word"></div>
+      <div id="flash-meta" class="meta"></div>
+      <div id="flash-def" class="def"></div>
+      <div class="flash-btns">
+        <button class="btn speak" id="flash-speak">🔊 发音</button>
+        <button class="btn" id="flash-def-toggle">📖 看释义</button>
+        <button class="btn good" id="flash-known">✔ 认识</button>
+        <button class="btn warn" id="flash-fuzzy">◐ 模糊</button>
+        <button class="btn bad" id="flash-unknown">✘ 不认识</button>
+      </div>
+      <div id="flash-progress" class="muted center"></div>
+      <p class="hint">快捷键：空格 = 发音，1 = 认识，2 = 模糊，3 = 不认识。"认识"计入已掌握，"模糊/不认识"进入复习队列。</p>
+    </div>
+  </section>
+
+  <!-- ============ 听写 ============ -->
+  <section id="view-spell" class="view">
+    <div class="toolbar">
+      <select id="spell-band">
+        <option value="0">全部词</option>
+        <option value="1">1 – 1000</option>
+        <option value="2">1001 – 2000</option>
+        <option value="3">2001 – 3000</option>
+        <option value="4">3001 – 4000</option>
+        <option value="5">4001 – 5000</option>
+        <option value="6">5001 – 6000</option>
+        <option value="7">6001 – 7000</option>
+        <option value="8">7001 – 8000</option>
+        <option value="9">8001 – 9000</option>
+        <option value="10">9001 – 10000</option>
+      </select>
+      <button class="btn" id="spell-start">开始（随机 10 词）</button>
+    </div>
+    <div id="spell-card" class="card" hidden>
+      <div id="spell-progress" class="muted center"></div>
+      <div class="spell-row">
+        <button class="btn speak" id="spell-replay">🔊 再读一遍</button>
+        <input id="spell-input" type="text" placeholder="输入你听到的单词…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="btn" id="spell-check">检查 ⏎</button>
+        <button class="btn warn" id="spell-giveup">不认识</button>
+      </div>
+      <div id="spell-result" class="center"></div>
+      <div class="center"><button class="btn" id="spell-next" hidden>下一词</button></div>
+    </div>
+    <p class="hint">听发音拼写单词（不区分大小写）。拼错或"不认识"会进入复习队列。</p>
+  </section>
+
+  <!-- ============ 复习 ============ -->
+  <section id="view-review" class="view">
+    <div class="toolbar">
+      <button class="btn" id="rv-start">▶ 开始复习（闪卡）</button>
+      <button class="btn" id="rv-export">⬇ 导出词表</button>
+      <button class="btn ghost" id="rv-clear">清空队列</button>
+    </div>
+    <div id="review-list" class="word-grid"></div>
+    <p class="hint">复习队列中的词来自闪卡/听写中标记"模糊、不认识"或拼错的词。复习时"认识"即移出队列并计入已掌握。</p>
+  </section>
+
+</main>
+
+<footer class="footer">
+  数据：<code>top_10000_english_words.txt</code>（Google 万亿词库 top-10000，含 wordfreq 频率）·
+  发音：浏览器内置语音合成（TTS）· 释义：<code>dictionaryapi.dev</code> 在线词典（需联网，自动缓存）
+</footer>
+
+<!-- ============ 单词详情弹窗 ============ -->
+<div id="modal" hidden>
+  <div class="modal-box">
+    <button class="modal-close" id="modal-close" title="关闭">×</button>
+    <div id="modal-word" class="big-word"></div>
+    <div id="modal-meta" class="meta"></div>
+    <div class="center">
+      <button class="btn speak" id="modal-speak">🔊 发音</button>
+      <button class="btn" id="modal-def-toggle">📖 查看释义</button>
+    </div>
+    <div id="modal-def" class="def"></div>
+    <div class="modal-btns">
+      <button class="btn good" id="modal-known">✔ 标记认识</button>
+      <button class="btn warn" id="modal-review">📌 加入复习</button>
+    </div>
+  </div>
+</div>
+
+<script src="words.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
