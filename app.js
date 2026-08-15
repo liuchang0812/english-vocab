@@ -93,17 +93,79 @@
       })
       .catch(() => cb({ err: 1 }));
   }
-  function renderDef(entry) {
-    if (!entry) return '<div class="muted center">加载中…</div>';
-    if (entry.err) return '<div class="muted center">网络不可用，暂时拿不到释义（发音、学习功能不受影响）</div>';
-    if (entry.nf) return '<div class="muted center">在线词典未收录该词</div>';
-    let h = "";
-    if (entry.ph) h += `<div class="muted center">/${esc(entry.ph)}/</div>`;
-    h += entry.d.map((d) =>
-      `<div class="def-item"><span class="pos">${esc(d.pos)}</span>${esc(d.def)}` +
-      (d.ex ? `<div class="ex">例：${esc(d.ex)}</div>` : "") + "</div>"
-    ).join("");
+  function renderDefInto(el, word, entry) {
+    const zh = zhBlock(word);
+    if (!entry || entry.err) {
+      el.innerHTML = zh || '<div class="muted center">网络不可用，无法获取释义（发音、学习功能不受影响）</div>';
+      return;
+    }
+    if (entry.nf) {
+      el.innerHTML = zh || '<div class="muted center">在线词典未收录该词</div>';
+      return;
+    }
+    el.innerHTML = zh + enBlock(entry);
+    el.querySelectorAll(".tr").forEach((sp) => {
+      const ex = sp.dataset.ex;
+      translateText(ex, (t) => { if (t) sp.textContent = " " + t; });
+    });
+  }
+
+  /* 中文释义区（本地 ECDICT 数据，离线可用） */
+  function zhBlock(w) {
+    const z = (window.ZH || {})[w];
+    if (!z || !z.t) return "";
+    let h = '<div class="def-section zh"><div class="def-title">中文释义</div>';
+    h += z.t.split("\n").map((l) => `<div class="zh-line">${esc(l)}</div>`).join("");
+    if (z.f) h += `<div class="forms">常用词形：${esc(z.f)}</div>`;
+    h += "</div>";
     return h;
+  }
+
+  /* 英文释义区（dictionaryapi.dev，联网） */
+  function enBlock(entry) {
+    if (!entry || !entry.d || !entry.d.length) return "";
+    let h = '<div class="def-section en"><div class="def-title">英文释义</div>';
+    if (entry.ph) h += `<div class="muted">/${esc(entry.ph)}/</div>`;
+    h += entry.d.map((d) => {
+      let s = `<div class="def-item"><span class="pos">${esc(d.pos)}</span>${esc(d.def)}`;
+      if (d.ex) s += `<div class="ex">例：${esc(d.ex)}<span class="tr" data-ex="${esc(d.ex)}"></span></div>`;
+      return s + "</div>";
+    }).join("");
+    return h + "</div>";
+  }
+
+  /* 中文释义第一行（用于听写结果等简短提示） */
+  function zhFirst(w) {
+    const z = (window.ZH || {})[w];
+    if (!z || !z.t) return "";
+    return z.t.split("\n")[0];
+  }
+
+  /* ================= 例句中文翻译（MyMemory，缓存） ================= */
+  const TR_API = "https://api.mymemory.translated.net/get?langpair=en%7Czh-CN&q=";
+  function trCache() {
+    try { return JSON.parse(localStorage.getItem(LS + "tr") || "{}"); } catch (e) { return {}; }
+  }
+  function saveTrCache(c) {
+    const keys = Object.keys(c);
+    if (keys.length > 800) {
+      keys.slice(0, keys.length - 600).forEach((k) => delete c[k]);
+    }
+    try { localStorage.setItem(LS + "tr", JSON.stringify(c)); } catch (e) {}
+  }
+  function translateText(text, cb) {
+    const c = trCache();
+    if (c[text] !== undefined) { cb(c[text]); return; }
+    fetch(TR_API + encodeURIComponent(text))
+      .then((r) => r.json())
+      .then((d) => {
+        const t = d && d.responseData && d.responseData.translatedText;
+        const ok = d && !d.quotaFinished &&
+          (d.responseStatus === 200 || String(d.responseStatus) === "200");
+        if (ok && t) { c[text] = t; saveTrCache(c); cb(t); }
+        else cb(null);
+      })
+      .catch(() => cb(null));
   }
 
   /* ================= 通用 ================= */
@@ -206,7 +268,7 @@
     if (modalIdx < 0) return;
     const w = WORD[modalIdx][0];
     $("#modal-def").innerHTML = '<div class="muted center">加载中…</div>';
-    fetchDef(w, (e) => { $("#modal-def").innerHTML = renderDef(e); });
+    fetchDef(w, (e) => { renderDefInto($("#modal-def"), w, e); });
   });
   $("#modal-known").addEventListener("click", () => {
     if (modalIdx < 0) return;
@@ -304,7 +366,7 @@
     if (!flashQueue.length) return;
     const w = flashCur()[0];
     $("#flash-def").innerHTML = '<div class="muted center">加载中…</div>';
-    fetchDef(w, (e) => { $("#flash-def").innerHTML = renderDef(e); });
+    fetchDef(w, (e) => { renderDefInto($("#flash-def"), w, e); });
   });
 
   /* ================= 听写 ================= */
@@ -354,7 +416,8 @@
       res.className = "center correct";
     } else {
       spellWrong++; review.add(w); learned.delete(w);
-      res.innerHTML = `❌ 正确答案：<b>${esc(w)}</b>`;
+      res.innerHTML = `❌ 正确答案：<b>${esc(w)}</b>` +
+        (zhFirst(w) ? ` <span class="muted">${esc(zhFirst(w))}</span>` : "");
       res.className = "center wrong";
       speak(w, 0.7);
     }
@@ -390,7 +453,9 @@
     spellWrong++; review.add(w); learned.delete(w); persist();
     spellAnswered = true;
     const res = $("#spell-result");
-    res.innerHTML = `单词是：<b>${esc(w)}</b>，已加入复习队列`;
+    res.innerHTML = `单词是：<b>${esc(w)}</b>` +
+      (zhFirst(w) ? ` <span class="muted">${esc(zhFirst(w))}</span>` : "") +
+      "，已加入复习队列";
     res.className = "center wrong";
     $("#spell-input").disabled = true;
     $("#spell-next").hidden = false;

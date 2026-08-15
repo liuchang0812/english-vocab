@@ -148,6 +148,17 @@ main { max-width: 1000px; margin: 0 auto; padding: 14px 16px 40px; }
 .def-item { margin: 8px 0; }
 .def-item:first-child { margin-top: 0; }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* 释义区（中文 + 英文） */
+.def-section { margin: 10px 0; }
+.def-section + .def-section { border-top: 1px dashed var(--line); padding-top: 12px; }
+.def-title {
+  font-size: 12px; font-weight: 700; color: var(--muted);
+  margin-bottom: 6px; letter-spacing: 2px;
+}
+.def-section.zh .zh-line { margin: 3px 0; line-height: 1.7; }
+.forms { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.tr { color: var(--accent); font-style: normal; }
 .spell-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
 .spell-row input { flex: 1; min-width: 200px; max-width: 320px; padding: 10px 12px; font-size: 18px; }
 #spell-result { font-size: 17px; min-height: 26px; }
